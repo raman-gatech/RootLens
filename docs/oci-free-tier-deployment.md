@@ -15,7 +15,7 @@ documentation on 2026-09-02, is:
 - a public Kubernetes endpoint restricted to explicitly supplied administrator
   CIDRs, with public worker addresses used only for outbound image/API access.
 
-This profile is suitable for a public portfolio deployment and acceptance
+This profile is suitable for a public demo deployment and acceptance
 testing. It is not multi-region or infrastructure-level highly available: both
 worker nodes share the tenancy's home region and the total compute capacity is
 fixed. The application still runs two replicas, but a regional outage or Always

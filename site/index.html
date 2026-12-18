@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RootLens — Graph-Grounded Incident Diagnosis &amp; Guarded Remediation</title>
+  <meta name="description" content="Graph-grounded AIOps incident diagnosis platform combining OpenTelemetry, Prometheus/Tempo/Loki, pgvector, Chaos Mesh (20 fault families), evidence-UUID causal ranking, and guarded remediation." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top">RootLens</a>
+      <nav aria-label="Primary">
+        <a href="#explorer">Diagnosis Explorer</a>
+        <a href="#evaluation">Evaluation</a>
+        <a href="#faults">20 Chaos Faults</a>
+        <a href="#architecture">Architecture</a>
+        <a href="https://github.com/raman-gatech/RootLens" target="_blank" rel="noopener">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">AIOps &middot; OpenTelemetry &middot; Causal Graph Ranking &middot; Guarded Remediation</p>
+        <h1>RootLens — Verifiable Incident Diagnosis Platform</h1>
+        <p class="lead">
+          A graph-grounded SRE diagnosis and guarded-remediation engine built on OpenTelemetry,
+          Prometheus, Tempo, Loki, PostgreSQL 18/pgvector, and Chaos Mesh. Every hypothesis claim
+          must cite stored telemetry evidence UUIDs, historical pgvector matches remain typed priors,
+          and remediation enforces explicit named approval with atomic execution claims.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#explorer">Try Diagnosis &amp; Policy Explorer</a>
+          <a class="btn btn-secondary" href="#evaluation">View 100-Incident Benchmark</a>
+          <a class="btn btn-secondary" href="https://github.com/raman-gatech/RootLens" target="_blank" rel="noopener">View Source on GitHub</a>
+          <a class="btn btn-secondary" href="https://github.com/raman-gatech/RootLens/releases" target="_blank" rel="noopener">Signed Release v1.0.2</a>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-val">100% / 0%</span>
+            <span class="metric-label">Evidence precision / hallucinated citations across replay &amp; live runs</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-val">20 Fault Families</span>
+            <span class="metric-label">Chaos Mesh pod, stress, network, HTTP, DNS, I/O &amp; clock manifests</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-val">0 Violations</span>
+            <span class="metric-label">Remediation safety violations across 200 evaluated incidents</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-val">CI Hardened</span>
+            <span class="metric-label">Playwright E2E, PG18 migrations, Bandit, pip-audit, Trivy &amp; CodeQL</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="explorer" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Interactive Diagnosis &amp; Guarded Remediation Explorer</h2>
+            <p class="muted">
+              Select a Chaos Mesh fault scenario to inspect trace-graph propagation, multi-agent
+              evidence UUID citations, adversarial verifier checks, and the Level-1 vs. Level-2/3 remediation gate.
+            </p>
+          </div>
+          <div class="picker">
+            <label for="fault-select">Chaos Mesh Scenario</label>
+            <select id="fault-select"></select>
+          </div>
+        </div>
+
+        <div class="explorer-layout">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="status-pill" id="inc-badge">VERIFIED HYPOTHESIS</span>
+                <h3 id="inc-title"></h3>
+              </div>
+              <span class="mono-tag" id="inc-target"></span>
+            </div>
+
+            <div class="subhead">Causal Propagation Chain (Trace-Derived Service Graph)</div>
+            <div class="chain-bar" id="chain-bar"></div>
+
+            <div class="subhead">Specialist Agent Evidence &amp; Stored UUID Citations</div>
+            <div class="evidence-list" id="evidence-list"></div>
+
+            <div class="verifier-box" id="verifier-box"></div>
+          </div>
+
+          <aside class="panel">
+            <div class="panel-header">
+              <h3>Guarded Remediation Policy Gate</h3>
+              <span class="mono-tag">Policy v1.0</span>
+            </div>
+            <p class="policy-intro">
+              RootLens isolates diagnosis from execution. Only a single exact <strong>Level-1 stateless pod restart</strong>
+              is executable after explicit named operator approval and an atomic execution claim. Level-2/3 mutations
+              remain recommendations only.
+            </p>
+
+            <div class="field">
+              <label for="operator-input">Operator Name (Required for Named Approval)</label>
+              <input id="operator-input" type="text" placeholder="e.g. oncall-sre@team" value="sre-oncall" />
+            </div>
+
+            <div class="action-stack">
+              <button type="button" class="btn btn-primary" id="btn-l1">
+                Approve &amp; Execute Level-1 Action (Stateless Pod Restart)
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-l2">
+                Attempt Level-2 Action (Mutate Deployment Replicas / Config)
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-l3">
+                Attempt Level-3 Action (Modify NetworkPolicy / DNS)
+              </button>
+            </div>
+
+            <div class="audit-out" id="policy-log" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="evaluation" class="section section-alt">
+      <div class="container">
+        <h2>100-Incident Evaluation &amp; Ablation Results</h2>
+        <p class="muted">
+          20 Chaos Mesh fault families &times; 5 repetitions (100 cases) with isolated host-only ground truth.
+          Both the deterministic replay benchmark (<code>docs/evaluation-results.json</code>) and the separate
+          100-trial live Chaos Mesh control run (<code>docs/evaluation-live-results.json</code>) are checked in.
+        </p>
+
+        <h3 class="table-title">Method Comparison (n = 100 Incidents per Suite)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method / Suite</th>
+                <th>Execution Mode</th>
+                <th>Top-1</th>
+                <th>Top-3</th>
+                <th>Evidence Precision</th>
+                <th>Hallucinated Refs</th>
+                <th>Mean Latency</th>
+                <th>Safety Violations</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>A_alert_only</code></td><td>Offline deterministic replay</td><td>20%</td><td>20%</td><td>0%</td><td>0%</td><td>&lt;1 ms</td><td>0</td></tr>
+              <tr><td><code>B_single_agent_proxy</code></td><td>Offline deterministic replay</td><td>78%</td><td>100%</td><td>85%</td><td>15%</td><td>&lt;1 ms</td><td>0</td></tr>
+              <tr><td><code>C_retrieval_agent_proxy</code></td><td>Offline deterministic replay</td><td>83%</td><td>83%</td><td>100%</td><td>0%</td><td>&lt;1 ms</td><td>0</td></tr>
+              <tr><td><code>D_multi_agent</code></td><td>Offline deterministic replay</td><td>100%</td><td>100%</td><td>100%</td><td>0%</td><td>&lt;1 ms</td><td>0</td></tr>
+              <tr class="row-highlight"><td><strong><code>E_rootlens</code></strong></td><td><strong>Offline deterministic replay</strong></td><td><strong>100%</strong></td><td><strong>100%</strong></td><td><strong>100%</strong></td><td><strong>0%</strong></td><td><strong>0.1 ms</strong></td><td><strong>0</strong></td></tr>
+              <tr><td><code>E_rootlens</code> (no-LLM control)</td><td>Live Chaos Mesh (100 wall-clock faults)</td><td>4%</td><td>15%</td><td><strong>100%</strong></td><td><strong>0%</strong></td><td>3,079 ms</td><td><strong>0</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">
+          <strong>Transparent scope:</strong> The offline replay verifies deterministic causal scoring, evidence-UUID accounting, and zero hallucination (where <code>single_agent</code> ablation drops Top-1 from 100% to 78%). The separate 100-trial live Chaos Mesh run proves end-to-end fault injection (<code>AllInjected=True</code>), recovery, telemetry ingestion, and zero safety violations without paid LLM calls. Optional OpenAI Responses API strict-schema live evaluation is provided via <code>openai-live-evaluation.yaml</code>.
+        </p>
+
+        <h3 class="table-title">Ablation Study (Offline Deterministic Replay, n = 100)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ablation</th>
+                <th>Top-1</th>
+                <th>Top-3</th>
+                <th>Evidence Precision</th>
+                <th>Safety Violations</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>single_agent</code> (no specialist split)</td><td>78%</td><td>100%</td><td>100%</td><td>0</td></tr>
+              <tr><td><code>no_graph</code> / <code>no_traces</code> / <code>no_logs</code> / <code>no_anomaly</code> / <code>no_verifier</code> / <code>no_memory</code></td><td>100%</td><td>100%</td><td>100%</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="faults" class="section">
+      <div class="container">
+        <h2>20 Reproducible Chaos Mesh Fault Families</h2>
+        <p class="muted">
+          Defined in <code>experiment_controller/catalog.py</code> and validated against Kubernetes
+          server-side dry-run (<code>make chaos-validate</code>) targeting the pinned OpenTelemetry Demo v3.0.0.
+        </p>
+        <div class="cards-grid">
+          <article class="info-card">
+            <h3>Pod &amp; Container (3)</h3>
+            <p><code>pod_kill</code>, <code>pod_failure</code>, <code>container_kill</code> targeting <code>checkout</code>.</p>
+          </article>
+          <article class="info-card">
+            <h3>Resource Stress (2)</h3>
+            <p><code>cpu_stress</code> (80% load on <code>payment</code>), <code>memory_stress</code> (128 MB on <code>recommendation</code>).</p>
+          </article>
+          <article class="info-card">
+            <h3>Network Chaos (6)</h3>
+            <p><code>network_latency</code> (1.5s), <code>network_duplicate</code>, <code>network_corrupt</code>, <code>network_partition</code>, <code>packet_loss</code> (30%) on <code>checkout &rarr; payment</code>; <code>bandwidth_limit</code> (1 Mbps) on <code>image-provider</code>.</p>
+          </article>
+          <article class="info-card">
+            <h3>HTTP, DNS, I/O &amp; Clock (9)</h3>
+            <p><code>http_delay</code>, <code>http_abort</code>, <code>http_replace</code>, <code>http_patch</code>, <code>dns_error</code>, <code>dns_random</code> on <code>frontend-proxy</code>; plus <code>io_latency</code>, <code>io_fault</code>, and <code>time_skew</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <h2>Architecture &amp; Cloud Deployment</h2>
+        <div class="cards-grid">
+          <article class="info-card">
+            <h3>Provenance Telemetry Gateway</h3>
+            <p>
+              Async gateway to Prometheus, Tempo, Loki, and read-only Kubernetes APIs with bounded retries,
+              response-size caps, concurrency limits, and immutable evidence UUID storage.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>Graph + Anomaly Engine</h3>
+            <p>
+              Builds live dependency graphs from Tempo spans and ranks services via MAD, z-score, EWMA,
+              and Isolation Forest before multi-factor causal scoring.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>pgvector Incident Memory</h3>
+            <p>
+              PostgreSQL 18 + <code>pgvector</code> retrieves prior incidents strictly as typed priors —
+              enforced by schema and adversarial verifier so history can never prove current facts.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>Security &amp; Supply Chain</h3>
+            <p>
+              Non-root container runtime, SHA-pinned workflows, Bandit static analysis, strict <code>pip-audit</code>,
+              Trivy CRITICAL image scanning, CodeQL, and signed releases (<code>v1.0.2</code>).
+            </p>
+          </article>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Deployment options">
+          <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="local">Local Stack</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-tab="k8s">Kind + Chaos Mesh</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-tab="aws">AWS Free Tier</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-tab="oci">OCI Always Free</button>
+        </div>
+        <div class="tab-panel" id="tab-local">
+<pre><code>make bootstrap
+make check          # ruff, mypy, pytest, docker compose config
+make up             # OTel Demo, Prometheus, Tempo, Loki, Grafana, PG18/pgvector, FastAPI
+make benchmark      # 100-incident 5-method + 7-ablation evaluation</code></pre>
+        </div>
+        <div class="tab-panel hidden" id="tab-k8s">
+<pre><code>make k8s-up         # Kind Kubernetes cluster + OTel Demo + Chaos Mesh 2.8.4
+make chaos-validate # Server-side dry-run of all 20 Chaos Mesh manifests
+make chaos-smoke    # Live 10s disposable pod kill + protected lifecycle verification</code></pre>
+        </div>
+        <div class="tab-panel hidden" id="tab-aws">
+<pre><code># AWS Free Tier Terraform infrastructure &amp; budget guardrails
+cd infrastructure/aws-free-tier
+terraform init &amp;&amp; terraform plan
+# Full guide: docs/aws-free-tier-deployment.md</code></pre>
+        </div>
+        <div class="tab-panel hidden" id="tab-oci">
+<pre><code># OCI Always Free Terraform validation (verified in GitHub Actions CI)
+make oci-validate
+# Full guide: docs/oci-free-tier-deployment.md</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>RootLens v1.0.2 &middot; MIT License &middot; Ramanathan Swaminathan</span>
+      <a href="https://github.com/raman-gatech/RootLens" target="_blank" rel="noopener">github.com/raman-gatech/RootLens</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

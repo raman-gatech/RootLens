@@ -1,8 +1,32 @@
 # RootLens
 
+[![CI](https://github.com/raman-gatech/RootLens/actions/workflows/ci.yaml/badge.svg)](https://github.com/raman-gatech/RootLens/actions/workflows/ci.yaml)
+[![CodeQL](https://github.com/raman-gatech/RootLens/actions/workflows/codeql.yaml/badge.svg)](https://github.com/raman-gatech/RootLens/actions/workflows/codeql.yaml)
+[![Release](https://img.shields.io/github/v/release/raman-gatech/RootLens?color=059669)](https://github.com/raman-gatech/RootLens/releases)
+[![Live Showcase](https://img.shields.io/badge/Live_Showcase-GitHub_Pages-2563eb)](https://raman-gatech.github.io/RootLens/)
+
 RootLens is a graph-grounded incident diagnosis and guarded-remediation
-platform. Version 1.0 implements the complete twelve-milestone plan through
-verifiable telemetry, deterministic causal ranking, and explicit safety policy.
+platform. Version 1.0 implements the complete twelve-milestone architecture
+through verifiable telemetry, deterministic causal ranking, evidence-UUID
+grounding, and an explicit remediation safety policy.
+
+- **Interactive Showcase & Evaluation Explorer:** [raman-gatech.github.io/RootLens](https://raman-gatech.github.io/RootLens/)
+- **Cloud & Cluster Deployments:** AWS Free Tier Terraform ([`docs/aws-free-tier-deployment.md`](docs/aws-free-tier-deployment.md)), OCI Always Free ([`docs/oci-free-tier-deployment.md`](docs/oci-free-tier-deployment.md)), Local Kubernetes + Chaos Mesh (`make k8s-up`)
+
+## Evaluation & Safety Summary
+
+Evaluated across **20 Chaos Mesh fault families × 5 repetitions (100 incidents)** with isolated ground truth (see [`docs/evaluation.md`](docs/evaluation.md)):
+
+| Suite / Method | Top-1 | Top-3 | Evidence Precision | Hallucinated Citations | Safety Violations |
+|---|---:|---:|---:|---:|---:|
+| `A_alert_only` *(offline replay, n=100)* | 20% | 20% | 0% | 0% | 0 |
+| `B_single_agent_proxy` *(offline replay, n=100)* | 78% | 100% | 85% | 15% | 0 |
+| `C_retrieval_agent_proxy` *(offline replay, n=100)* | 83% | 83% | 100% | 0% | 0 |
+| `D_multi_agent` *(offline replay, n=100)* | 100% | 100% | 100% | 0% | 0 |
+| **`E_rootlens`** *(offline replay, n=100)* | **100%** | **100%** | **100%** | **0%** | **0** |
+| **`E_rootlens` live Chaos Mesh control** *(no LLM, 100 wall-clock faults, 3.08 s mean)* | 4% | 15% | **100%** | **0%** | **0** |
+
+> Offline replay (`docs/evaluation-results.json`) proves deterministic causal ranking, evidence accounting, and zero hallucination across all 5 methods and 7 ablations. The separate 100-trial live Chaos Mesh run (`docs/evaluation-live-results.json`) verifies end-to-end fault injection (`AllInjected=True`), recovery, telemetry collection, and zero safety violations without paid model calls; live LLM evaluation is supported via the `OpenAI Live Evaluation` workflow.
 
 ## Capabilities
 
@@ -84,6 +108,8 @@ real, 10-second disposable pod kill and verifies the protected lifecycle.
 - [Incident agents and evidence](docs/investigation.md)
 - [Remediation safety](docs/remediation.md)
 - [Evaluation methodology](docs/evaluation.md)
+- [AWS Free Tier deployment](docs/aws-free-tier-deployment.md)
+- [OCI Always Free deployment](docs/oci-free-tier-deployment.md)
 - [Production deployment and security](docs/production-deployment.md)
 - [Security policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
